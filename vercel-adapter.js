@@ -196,7 +196,7 @@
   function mountUserBar() {
     const bar = document.querySelector('header.top .actions');
     if (!bar || $('#baUserBar')) return;
-    const papel = { admin: 'Administrador', editor: 'Editor', leitor: 'Leitura' }[ME.papel] || ME.papel;
+    const papel = { admin: 'Administrador', editor: 'Editor', leitor: 'Leitura', visualizador: 'Visualização' }[ME.papel] || ME.papel;
     const el = document.createElement('div'); el.id = 'baUserBar'; el.className = 'ba-user';
     const sync = document.createElement('button'); sync.type = 'button'; sync.id = 'baSync'; sync.className = 'ba-sync'; sync.innerHTML = '<i></i><span class="t"></span>';
     sync.onclick = syncNow; bar.prepend(sync);
@@ -209,7 +209,7 @@
       const b = $('#baOut');
       if (pending.length && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Sair? ${pending.length} pendente(s)`; banner('Há alterações feitas sem internet que ainda não foram enviadas. Conecte-se e aguarde "Sincronizado" antes de sair, ou toque em Sair de novo para descartá-las.'); return; }
       try { await fetch('/api/auth?acao=logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
-      await kvDel('me'); for (const c of ['atletas', 'shortlists', 'shortlistsSalvas']) await kvDel('col:' + c);
+      await kvDel('me'); for (const c of ['atletas', 'shortlists', 'shortlistsSalvas', 'treinadores', 'historicoTreinadores', 'avaliacoesTreinadores']) await kvDel('col:' + c);
       await idbDo('outbox', 'readwrite', st => st.clear());
       try { await caches.delete(BLOB_CACHE); } catch (e) {}
       location.reload();
@@ -231,13 +231,13 @@
   }
   async function openUsers() {
     const el = modal('baUsers', 'Usuários', `
-      <div class="hint" style="margin:0"><b>Editor</b> cadastra e altera atletas e shortlists. <b>Leitura</b> só consulta e exporta. <b>Administrador</b> também gerencia usuários.</div>
+      <div class="hint" style="margin:0"><b>Editor</b> cadastra e altera atletas e shortlists. <b>Leitura</b> só consulta e exporta. <b>Visualização</b> só vê os atletas: sem shortlists, sem treinadores e sem exportar. <b>Administrador</b> também gerencia usuários. Sem senha, a pessoa entra com a conta Google do email cadastrado; com senha, entra por email e senha (ou pelas duas formas).</div>
       <div class="car-tw" style="overflow:auto;max-height:240px"><table><thead><tr><th>Email</th><th>Nome</th><th>Papel</th><th>Acesso</th><th></th></tr></thead><tbody id="baUList"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div>
       <div class="section-t">Adicionar ou alterar usuário</div>
       <div class="fs">
         <div class="f s3"><label for="uEmail">Email</label><input id="uEmail" type="email" autocomplete="off"></div>
         <div class="f s3"><label for="uNome">Nome</label><input id="uNome" autocomplete="off"></div>
-        <div class="f s3"><label for="uPapel">Papel</label><select id="uPapel"><option value="editor">Editor</option><option value="leitor">Leitura</option><option value="admin">Administrador</option></select></div>
+        <div class="f s3"><label for="uPapel">Papel</label><select id="uPapel"><option value="editor">Editor</option><option value="leitor">Leitura</option><option value="visualizador">Visualização (só atletas)</option><option value="admin">Administrador</option></select></div>
         <div class="f s3"><label for="uSenha">Senha (opcional, mín. 8)</label><input id="uSenha" type="text" autocomplete="off"></div>
       </div>
       <div class="hint" style="margin:0">Sem senha, a pessoa entra só com a conta Google desse email. Ao editar um usuário, deixe a senha em branco para manter a atual.</div>
@@ -247,7 +247,7 @@
       try {
         const { users, adminPrincipal } = await api('GET', '/api/users');
         el.querySelector('#baUList').innerHTML = (adminPrincipal ? `<tr><td>${esc(adminPrincipal)}</td><td>Administrador principal</td><td>Administrador</td><td>Google e senha</td><td></td></tr>` : '') +
-          users.map(u => `<tr><td>${esc(u.email)}</td><td>${esc(u.nome)}</td><td>${{ admin: 'Administrador', editor: 'Editor', leitor: 'Leitura' }[u.papel] || esc(u.papel)}</td><td>${u.senha ? 'Google e senha' : 'Google'}</td>
+          users.map(u => `<tr><td>${esc(u.email)}</td><td>${esc(u.nome)}</td><td>${{ admin: 'Administrador', editor: 'Editor', leitor: 'Leitura', visualizador: 'Visualização' }[u.papel] || esc(u.papel)}</td><td>${u.senha ? 'Google e senha' : 'Google'}</td>
             <td style="white-space:nowrap"><button type="button" class="btn" data-ed="${esc(u.email)}" data-n="${esc(u.nome)}" data-p="${esc(u.papel)}" style="padding:4px 10px;min-height:0">Editar</button>
             <button type="button" class="btn danger" data-rm="${esc(u.email)}" style="padding:4px 10px;min-height:0">Remover</button></td></tr>`).join('');
       } catch (e) { el.querySelector('#baUList').innerHTML = `<tr><td colspan="5">${esc(e.message)}</td></tr>`; }
@@ -507,8 +507,9 @@
 
   const user = {
     isOwner: async () => !!ME && ME.papel === 'admin',
-    canEdit: async () => !!ME && ME.papel !== 'leitor',
-    can: async n => (n === 'data.write' || n === 'assets.write' || n === 'files.write') ? (!!ME && ME.papel !== 'leitor') : false,
+    canEdit: async () => !!ME && (ME.papel === 'admin' || ME.papel === 'editor'),
+    can: async n => (n === 'data.write' || n === 'assets.write' || n === 'files.write') ? (!!ME && (ME.papel === 'admin' || ME.papel === 'editor')) : false,
+    role: async () => (ME ? ME.papel : null),
     me: async () => ({ id: ME ? ME.email : null, name: ME ? (ME.nome || '') : '', email: ME ? ME.email : null }),
     id: async () => (ME ? ME.email : null),
   };
@@ -537,7 +538,7 @@
     use: async name => {
       await loginReady;
       if (name === 'db') return db;
-      if (name === 'assets') return ME && ME.papel !== 'leitor' ? assets : null;
+      if (name === 'assets') return ME && (ME.papel === 'admin' || ME.papel === 'editor') ? assets : null;
       if (name === 'downloads') return downloads;
       if (name === 'user') return user;
       return null;

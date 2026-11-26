@@ -437,6 +437,9 @@ td .cchip{max-width:none}
 :root[data-mode="light"] .mode-btn .i-moon{display:none}
 
 /* Somente visualização */
+body.vis #modNav, body.vis #btnSL, body.vis #slView, body.vis #btnBackup, body.vis #btnExport, body.vis #btnRel, body.vis #btnAthPDF, body.vis #trView, body.vis .tr-only{display:none!important}
+body.vis #dbView{display:block!important}
+body.ro #btnSave{display:none!important}
 body.ro #btnNew, body.ro #btnEdit, body.ro #btnSaveSL, body.ro .slot-add, body.ro .slot .ic, body.ro #delZone{display:none!important}
 .ro-tag{display:inline-block;margin-top:8px;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--warn);border:1px solid currentColor;border-radius:999px;padding:3px 10px}
 /* ===== Responsivo: MacBook, iPad e Android ===== */
@@ -2716,18 +2719,26 @@ setPage(page);
   if (!db){ $('#sub').textContent='Base indisponível nesta visualização.'; $('#list').innerHTML='<div class="empty">Não foi possível conectar ao banco de dados. Recarregue a página.</div>'; return; }
   $('#btnNew').disabled = false;
   // quem só pode visualizar não vê os controles de edição
+  let vis = false;
+  try{ const u0 = await c.use('user'); vis = !!(u0 && u0.role && await u0.role() === 'visualizador'); }catch(e){}
+  if (vis){
+    document.body.classList.add('vis','ro');
+    if (page === 'sl') setPage('db');
+    $('#sub').insertAdjacentHTML('afterend', '<div class="ro-tag">Acesso de visualização · somente atletas</div>');
+  }
   try{
     const u = await c.use('user');
     const w = u ? await u.can('data.write') : null;
-    if (w === false){
+    if (w === false && !vis){
       document.body.classList.add('ro');
       $('#slTitle').readOnly = true; $('#slForms').disabled = true;
       $('#sub').insertAdjacentHTML('afterend', '<div class="ro-tag">Somente visualização · peça acesso de edição ao responsável</div>');
     }
   }catch(e){}
   // compartilha a conexão e os componentes de foto com o módulo de Treinadores
-  window.BA = { db, assets, downloads, user: await c.use('user').catch(() => null), toast, openCropper, resizeImage, upErr };
+  window.BA = { db, assets, downloads, user: await c.use('user').catch(() => null), toast, openCropper, resizeImage, upErr, vis };
   window.dispatchEvent(new Event('ba:ready'));
+  if (!vis){
   slRef = db.doc('shortlists/principal');
   db.collection('shortlistsSalvas').onSnapshot(snap => {
     SAVED = snap.docs.map(d => ({ id:d.id, ...d.data() })).sort((a,b)=>(b.janela&&b.janela.inicio||'').localeCompare(a.janela&&a.janela.inicio||''));
@@ -2737,6 +2748,7 @@ setPage(page);
     if (d.exists){ const v = d.data(); SL = { titulo: v.titulo || 'Shortlist', formacao: v.formacao || '4-3-3', slots: JSON.parse(JSON.stringify(v.slots || {})), janela: v.janela || null }; }
     renderSL();
   }, () => {});
+  }
   db.collection('atletas').onSnapshot(snap => {
     athletes = snap.docs.map(d => ({ id:d.id, ...d.data() })).filter(a => a.nome);
     renderAll();
@@ -3945,6 +3957,7 @@ $('#btnTrExport').onclick = async () => {
 setModule(mod);
 async function init(){
   if (!window.BA || !window.BA.db) return;
+  if (window.BA.vis){ setModule('at'); return; } // papel visualizador: sem acesso a treinadores
   BA = window.BA;
   ({ db, assets, downloads } = BA);
   try { const u = BA.user; if (u){ const me = await u.me(); meName = (me && (me.name || me.email)) || ''; } } catch(e){}
