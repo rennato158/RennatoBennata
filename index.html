@@ -534,7 +534,7 @@ button,a,.card,.stat,.comp-tab,.pk-item{-webkit-tap-highlight-color:transparent}
 .modnav button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 18px var(--accent-soft)}
 .modnav button[aria-pressed="true"] .n{color:rgba(255,255,255,.8)}
 .modnav .lbl-c{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);align-self:center;margin-right:4px}
-body[data-mod="tr"] #dbView,body[data-mod="tr"] #slView,body[data-mod="tr"] #btnSL,body[data-mod="tr"] #btnNew,body[data-mod="tr"] #btnExport,body[data-mod="tr"] #sub{display:none!important}
+body[data-mod="tr"] #dbView,body[data-mod="tr"] #slView,body[data-mod="tr"] #btnSL,body[data-mod="tr"] #btnNew,body[data-mod="tr"] #btnExport,body[data-mod="tr"] #btnRel,body[data-mod="tr"] #sub{display:none!important}
 body:not([data-mod="tr"]) #trView,body:not([data-mod="tr"]) .tr-only{display:none!important}
 #trView{padding-bottom:20px}
 .tcard.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset,0 0 26px var(--accent-soft)}
@@ -700,6 +700,42 @@ body.ro #btnTrNew,body.ro #btnTrImport,body.ro #trEdit,body.ro #trDelZone,body.r
 :root[data-mode="light"] .nota .nb{color:#fff}
 @media print{.modnav,.cmpbar{display:none}}
 #trEvDlg .pk-box,#trCmpDlg .pk-box,#trHxDlg .pk-box,#trOgDlg .pk-box{max-height:calc(100% - 20px);overflow:auto}
+
+/* ---------- Relatório PDF (pré-visualização) ---------- */
+#relDlg .pk-box{width:min(1180px,100%);max-height:calc(100% - 20px);height:calc(100% - 20px);padding:0;gap:0;overflow:hidden}
+.rel-head{padding:16px 16px 12px;border-bottom:1px solid var(--line)}
+.rel-body{flex:1;min-height:0;display:grid;grid-template-columns:300px minmax(0,1fr)}
+.rel-opts{overflow:auto;padding:14px 16px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:14px}
+.rel-opts .f{display:flex;flex-direction:column;gap:6px}
+.rel-opts label.l,.rel-opts .l{font-size:11px;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.rel-opts input[type=text],.rel-opts select{width:100%;border:1px solid var(--line-2);background:var(--surface-2);border-radius:8px;padding:8px 10px;color:var(--ink)}
+.rel-opts input[type=text]:focus,.rel-opts select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.rel-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rel-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--ink-2);border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer}
+.rel-chip .k{font-family:var(--mono);font-size:10px;color:var(--ink-3)}
+.rel-chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.rel-chip[aria-pressed="true"] .k{color:var(--accent-2)}
+.rel-chip .dot{width:8px;height:8px;border-radius:2px;background:var(--c,var(--out))}
+.rel-check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);cursor:pointer}
+.rel-check input{accent-color:var(--accent);width:16px;height:16px}
+.rel-sum{font-size:12px;color:var(--ink-3);line-height:1.6;border-top:1px solid var(--line);padding-top:12px}
+.rel-sum b{color:var(--ink)}
+.rel-prev{overflow:auto;background:var(--surface-3);padding:18px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.rel-prev .empty{margin:auto;color:var(--ink-3);text-align:center;max-width:320px}
+.rel-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
+.rel-foot .info{margin-right:auto;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.rel-zoom{display:inline-flex;border:1px solid var(--line-2);border-radius:8px;overflow:hidden}
+.rel-zoom button{border:0;background:var(--surface);color:var(--ink-2);padding:6px 10px;cursor:pointer;font-size:12px}
+.rel-zoom button[aria-pressed="true"]{background:var(--accent);color:#fff}
+/* página A4 (sempre em papel branco: representa o impresso) */
+.rp{position:relative;flex:none;width:calc(var(--mm) * 210);height:calc(var(--mm) * 297);background:#fff;color:#141414;box-shadow:0 2px 10px rgba(0,0,0,.35);font-family:Helvetica,Arial,sans-serif;overflow:hidden}
+.rp *{box-sizing:border-box}
+.rp .abs{position:absolute}
+.rp .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+@media (max-width:860px){
+  .rel-body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .rel-opts{border-right:0;border-bottom:1px solid var(--line);max-height:42vh}
+}
 </style>
 <script>try{ if (localStorage.getItem('ba_mode') === 'light') document.documentElement.setAttribute('data-mode','light'); }catch(e){}</script>
 </head>
@@ -744,6 +780,10 @@ body.ro #btnTrNew,body.ro #btnTrImport,body.ro #trEdit,body.ro #trDelZone,body.r
       <button class="btn" id="btnExport" type="button" disabled>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
         Exportar Excel
+      </button>
+      <button class="btn" id="btnRel" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+        Relatório PDF
       </button>
       <button class="btn tr-only" id="btnTrCompare" type="button" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/></svg>
@@ -1236,6 +1276,31 @@ body.ro #btnTrNew,body.ro #btnTrImport,body.ro #trEdit,body.ro #trDelZone,body.r
       <div class="row"><button type="button" class="btn" id="crCancel">Cancelar</button><button type="button" class="btn primary" id="crApply">Aplicar recorte</button></div>
     </div>
     <div class="hint" id="crState" style="margin:0"></div>
+  </div>
+</div>
+<div class="picker" id="relDlg" hidden role="dialog" aria-modal="true" aria-labelledby="relTitle">
+  <div class="pk-box">
+    <div class="pk-head rel-head"><div><div class="eyebrow">Relatório em PDF · pré-visualização</div><h3 id="relTitle">Atletas por função</h3></div><button type="button" class="btn" id="relClose">Fechar</button></div>
+    <div class="rel-body">
+      <div class="rel-opts" id="relOpts">
+        <div class="f"><label class="l" for="relTit">Título do relatório</label><input type="text" id="relTit" maxlength="80" value="Banco de Atletas"></div>
+        <div class="f"><label class="l" for="relComp">Competição</label><select id="relComp"></select></div>
+        <div class="f"><span class="l">Status</span><div class="rel-chips" id="relStatus"></div></div>
+        <div class="f"><span class="l">Funções</span><div class="rel-chips" id="relGrp"></div></div>
+        <div class="f"><label class="l" for="relSort">Ordem dentro de cada função</label>
+          <select id="relSort"><option value="nome">Nome</option><option value="status">Status (prioridade primeiro)</option><option value="idade">Idade (mais novo primeiro)</option><option value="clube">Clube</option><option value="funcao">Função detalhada</option></select></div>
+        <label class="rel-check"><input type="checkbox" id="relFotos" checked> Mostrar fotos</label>
+        <label class="rel-check" id="relQWrap" hidden><input type="checkbox" id="relQ" checked> <span id="relQTxt"></span></label>
+        <div class="rel-sum" id="relSum"></div>
+      </div>
+      <div class="rel-prev" id="relPrev" aria-label="Pré-visualização do PDF"></div>
+    </div>
+    <div class="rel-foot">
+      <span class="info" id="relInfo"></span>
+      <span class="rel-zoom" role="group" aria-label="Tamanho da prévia"><button type="button" data-z="fit" aria-pressed="true">Ajustar</button><button type="button" data-z="100" aria-pressed="false">100%</button></span>
+      <button type="button" class="btn" id="relCancel">Cancelar</button>
+      <button type="button" class="btn primary" id="relGo">Baixar PDF</button>
+    </div>
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
@@ -2331,6 +2396,267 @@ async function exportPDF(){
   }finally{ btn.disabled = false; }
 }
 $('#btnPDF').onclick = exportPDF;
+/* ---------- Relatório PDF: atletas agrupados por função, com pré-visualização ---------- */
+const REL_STATUS = ['Cadastrado','Em observação','Monitorar','Prioridade','Descartado'];
+const REL_GROUPS = GROUPS.map(g => ({k:g.k, l:g.l})).concat([{k:'out', l:'Sem função definida'}]);
+const STATUS_RANK = {'Prioridade':0,'Monitorar':1,'Em observação':2,'Cadastrado':3,'Descartado':4};
+const POS_ABBR = n => { const q = POS_LIST.find(p => p.n === n); return q ? q.l : (n || ''); };
+const POS_IDX = n => { const i = POS_LIST.findIndex(p => p.n === n); return i < 0 ? 99 : i; };
+let REL = null;
+const relTxt = t => String(t ?? '').replace(/[–—]/g,'-').replace(/[“”]/g,'"').replace(/[‘’]/g,"'");
+
+function relDefaults(){
+  return {
+    titulo: 'Banco de Atletas',
+    comp: state.comp || '',
+    status: new Set(state.status ? [state.status] : REL_STATUS.filter(s => s !== 'Descartado')),
+    grps: new Set(state.grp ? [state.grp] : REL_GROUPS.map(g => g.k)),
+    sort: 'nome', fotos: true, useQ: !!state.q, zoom: 'fit'
+  };
+}
+function relData(){
+  const q = REL.useQ ? norm(state.q) : '';
+  const list = athletes.filter(a =>
+    (!REL.comp || compOf(a) === REL.comp) &&
+    REL.status.has(a.status || 'Cadastrado') &&
+    REL.grps.has(group(a.posicao)) &&
+    (!q || norm([a.nome,a.clube,a.posicao,a.posicao2,a.posicao3,a.competicao,a.agente,a.contato,a.fortes,a.melhorar,a.obs].join(' ')).includes(q)));
+  const cmp = {
+    nome:(a,b)=>a.nome.localeCompare(b.nome,'pt'),
+    status:(a,b)=>(STATUS_RANK[a.status||'Cadastrado']-STATUS_RANK[b.status||'Cadastrado'])||a.nome.localeCompare(b.nome,'pt'),
+    idade:(a,b)=>((+a.idade||99)-(+b.idade||99))||a.nome.localeCompare(b.nome,'pt'),
+    clube:(a,b)=>(a.clube||'').localeCompare(b.clube||'','pt')||a.nome.localeCompare(b.nome,'pt'),
+    funcao:(a,b)=>(POS_IDX(a.posicao)-POS_IDX(b.posicao))||a.nome.localeCompare(b.nome,'pt'),
+  }[REL.sort];
+  return REL_GROUPS.filter(g => REL.grps.has(g.k))
+    .map(g => ({ ...g, list: list.filter(a => group(a.posicao) === g.k).sort(cmp) }))
+    .filter(g => g.list.length);
+}
+/* Layout único (em mm) usado pela prévia e pelo PDF, para que os dois saiam iguais */
+const RL = { W:210, H:297, M:14, top1:47, topN:22, bottom:283, gh:8.5, th:6, gap:5 };
+function relCols(fotos){
+  const c = [['n','#',6],['foto','',fotos?10.5:0],['nome','Atleta',fotos?35:44],['idade','Idade',10],['clube','Clube',23],['comp','Competição',20],['pos','Função',fotos?33.5:35.5],['pe','Pé',16],['st','Status',0]];
+  const used = c.reduce((s,x)=>s+x[2],0); c[c.length-1][2] = (RL.W - 2*RL.M) - used;
+  let x = RL.M; return c.filter(k => k[2] > 0).map(([k,l,w]) => { const o = {k,l,w,x}; x += w; return o; });
+}
+function relLayout(groups){
+  const rowH = REL.fotos ? 11 : 8;
+  const pages = []; let page = { items:[] }, y = RL.top1, n = 0;
+  const newPage = () => { pages.push(page); page = { items:[] }; y = RL.topN; };
+  groups.forEach(g => {
+    if (y + RL.gh + RL.th + rowH > RL.bottom) newPage();
+    page.items.push({ t:'g', y, g, cont:false }); y += RL.gh;
+    page.items.push({ t:'th', y }); y += RL.th;
+    g.list.forEach(a => {
+      if (y + rowH > RL.bottom){ newPage(); page.items.push({ t:'g', y, g, cont:true }); y += RL.gh; page.items.push({ t:'th', y }); y += RL.th; }
+      page.items.push({ t:'r', y, a, n: ++n, h: rowH }); y += rowH;
+    });
+    y += RL.gap;
+  });
+  pages.push(page);
+  return { pages, rowH, total: n };
+}
+function relCell(a, k){
+  switch(k){
+    case 'nome': return a.nome;
+    case 'idade': return a.idade != null && a.idade !== '' ? String(a.idade) : '—';
+    case 'clube': return a.clube || '—';
+    case 'comp': return compOf(a);
+    case 'pos': return a.posicao || '—';
+    case 'pe': return a.pe || '—';
+    case 'st': return a.status || 'Cadastrado';
+  }
+  return '';
+}
+const relPosSub = a => [a.posicao2 && 'Sec: ' + POS_ABBR(a.posicao2), a.posicao3 && 'Ter: ' + POS_ABBR(a.posicao3)].filter(Boolean).join(' · ');
+const relSub = () => {
+  const parts = [REL.comp || 'Todas as competições'];
+  const st = REL_STATUS.filter(s => REL.status.has(s));
+  parts.push(st.length === REL_STATUS.length ? 'Todos os status' : st.join(', '));
+  if (REL.useQ && state.q) parts.push('Busca: "' + state.q + '"');
+  return parts.join(' · ');
+};
+
+/* ----- prévia em HTML ----- */
+function relRenderPreview(){
+  const groups = relData(), L = relLayout(groups), cols = relCols(REL.fotos);
+  const prev = $('#relPrev');
+  const tot = groups.reduce((s,g)=>s+g.list.length,0);
+  $('#relInfo').textContent = tot ? `${tot} atleta${tot>1?'s':''} · ${groups.length} ${groups.length>1?'funções':'função'} · ${L.pages.length} página${L.pages.length>1?'s':''}` : 'Nenhum atleta com esses filtros';
+  $('#relGo').disabled = !tot || !downloads;
+  $('#relSum').innerHTML = REL_GROUPS.map(g => { const c = (groups.find(x=>x.k===g.k)||{list:[]}).list.length; return REL.grps.has(g.k) ? `${esc(g.l)}: <b>${c}</b>` : ''; }).filter(Boolean).join('<br>') +
+    (downloads ? '' : '<br><br>O download não está disponível nesta visualização.');
+  if (!tot){ prev.innerHTML = '<div class="empty">Nenhum atleta corresponde aos filtros escolhidos. Marque mais status ou funções.</div>'; return; }
+  const avail = prev.clientWidth - 36;
+  const mm = REL.zoom === 'fit' ? Math.max(1.6, Math.min(3.78, avail / 210)) : 3.78;
+  const P = v => `calc(var(--mm)*${v})`;
+  const pagesHTML = L.pages.map((pg, pi) => {
+    let h = '';
+    if (pi === 0){
+      h += `<div class="abs" style="left:${P(RL.M)};top:${P(12)};width:${P(1.6)};height:${P(19)};background:#141414"></div>
+        <div class="abs t" style="left:${P(RL.M+5)};top:${P(12.4)};font-size:${P(2.8)};color:#5f5f5f;letter-spacing:.04em">RELATÓRIO DE ATLETAS · OBSERVAÇÃO TÉCNICA</div>
+        <div class="abs t" style="left:${P(RL.M+5)};top:${P(16.6)};width:${P(130)};font-size:${P(7)};font-weight:700">${esc(relTxt(REL.titulo||'Banco de Atletas').toUpperCase())}</div>
+        <div class="abs t" style="left:${P(RL.M+5)};top:${P(25.6)};width:${P(150)};font-size:${P(3.3)};color:#5f5f5f">${esc(relSub())}</div>
+        <div class="abs t" style="right:${P(RL.M)};top:${P(12.4)};font-size:${P(2.8)};color:#5f5f5f;text-align:right">Gerado em ${new Date().toLocaleDateString('pt-BR')}</div>
+        <div class="abs" style="right:${P(RL.M)};top:${P(17.5)};text-align:right"><div style="font-size:${P(9)};font-weight:700;line-height:1">${tot}</div><div style="font-size:${P(2.6)};color:#5f5f5f;letter-spacing:.06em">ATLETAS</div></div>
+        <div class="abs" style="left:${P(RL.M)};top:${P(34)};width:${P(182)};height:${P(9)};border-top:${P(0.3)} solid #cdcdcd;border-bottom:${P(0.3)} solid #cdcdcd;display:flex;align-items:center;gap:${P(5)};font-size:${P(2.9)};color:#5f5f5f;white-space:nowrap;overflow:hidden">${groups.map(g=>`<span>${esc(g.l)} <b style="color:#141414">${g.list.length}</b></span>`).join('')}</div>`;
+    } else {
+      h += `<div class="abs t" style="left:${P(RL.M)};top:${P(10)};font-size:${P(2.8)};color:#5f5f5f">${esc(relTxt(REL.titulo||'Banco de Atletas').toUpperCase())} · ${esc(relSub())}</div>
+        <div class="abs" style="left:${P(RL.M)};top:${P(14.5)};width:${P(182)};border-top:${P(0.3)} solid #cdcdcd"></div>`;
+    }
+    pg.items.forEach(it => {
+      if (it.t === 'g'){
+        h += `<div class="abs" style="left:${P(RL.M)};top:${P(it.y)};width:${P(182)};height:${P(RL.gh-1.5)};background:#141414;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 ${P(3)};font-size:${P(3.3)};font-weight:700;letter-spacing:.05em">
+          <span>${esc(it.g.l.toUpperCase())}${it.cont?' (CONT.)':''}</span><span style="font-weight:400">${it.g.list.length} atleta${it.g.list.length>1?'s':''}</span></div>`;
+      } else if (it.t === 'th'){
+        h += cols.map(c => `<div class="abs t" style="left:${P(c.x+1)};top:${P(it.y+0.6)};width:${P(c.w-1.5)};font-size:${P(2.4)};color:#969696;letter-spacing:.05em">${esc(c.l.toUpperCase())}</div>`).join('') +
+          `<div class="abs" style="left:${P(RL.M)};top:${P(it.y+RL.th-0.8)};width:${P(182)};border-top:${P(0.25)} solid #cdcdcd"></div>`;
+      } else {
+        const a = it.a, cy = it.y + it.h/2;
+        h += cols.map(c => {
+          if (c.k === 'n') return `<div class="abs t" style="left:${P(c.x+1)};top:${P(cy-1.8)};font-size:${P(2.8)};color:#969696">${it.n}</div>`;
+          if (c.k === 'foto'){
+            const s = it.h - 2.4, src = a.fotoAsset ? '/_blob/' + a.fotoAsset : '';
+            return `<div class="abs" style="left:${P(c.x)};top:${P(it.y+1.2)};width:${P(s)};height:${P(s)};background:#f3f3f3;border:${P(0.25)} solid #cdcdcd;display:grid;place-items:center;font-size:${P(3)};font-weight:700;color:#969696;overflow:hidden">${src?`<img src="${esc(src)}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center 30%" onerror="this.remove()">`:esc(initials(a.nome))}</div>`;
+          }
+          if (c.k === 'st'){
+            const st = a.status || 'Cadastrado', dark = st === 'Prioridade', strike = st === 'Descartado';
+            return `<div class="abs t" style="left:${P(c.x+1)};top:${P(cy-2.4)};max-width:${P(c.w-1)};height:${P(4.8)};padding:0 ${P(2)};border:${P(0.3)} solid #141414;border-radius:${P(2.4)};background:${dark?'#141414':'#fff'};color:${dark?'#fff':'#141414'};font-size:${P(2.3)};font-weight:700;line-height:${P(4.2)};${strike?'opacity:.55;':''}">${esc(st.toUpperCase())}</div>`;
+          }
+          const main = relCell(a, c.k), bold = c.k === 'nome';
+          const sub = c.k === 'pos' ? relPosSub(a) : c.k === 'nome' ? (a.agente ? 'Agente: ' + a.agente : '') : '';
+          return `<div class="abs t" style="left:${P(c.x+1)};top:${P(sub ? cy-3.1 : cy-1.9)};width:${P(c.w-1.5)};font-size:${P(bold?3.3:(c.k==='pos'||c.k==='pe')?2.8:3)};${bold?'font-weight:700;':''}color:#141414">${esc(relTxt(main))}</div>` +
+            (sub ? `<div class="abs t" style="left:${P(c.x+1)};top:${P(cy+0.6)};width:${P(c.w-1.5)};font-size:${P(2.5)};color:#787878">${esc(relTxt(sub))}</div>` : '');
+        }).join('') + `<div class="abs" style="left:${P(RL.M)};top:${P(it.y+it.h-0.1)};width:${P(182)};border-top:${P(0.2)} solid #e3e3e3"></div>`;
+      }
+    });
+    h += `<div class="abs t" style="left:${P(RL.M)};top:${P(RL.H-10.5)};font-size:${P(2.6)};color:#969696">Observação técnica · Anderson Batatais</div>
+      <div class="abs t" style="right:${P(RL.M)};top:${P(RL.H-10.5)};font-size:${P(2.6)};color:#969696">Página ${pi+1} de ${L.pages.length}</div>`;
+    return `<div class="rp" style="--mm:${mm}px" aria-label="Página ${pi+1}">${h}</div>`;
+  }).join('');
+  prev.innerHTML = pagesHTML;
+}
+
+/* ----- PDF ----- */
+async function relExport(){
+  if (!window.jspdf || !window.jspdf.jsPDF){ toast('O gerador de PDF não carregou. Recarregue a página.'); return; }
+  if (!downloads){ toast('Exportação indisponível nesta visualização.'); return; }
+  const groups = relData(); if (!groups.length) return;
+  const btn = $('#relGo'); btn.disabled = true; const label = btn.textContent; btn.textContent = 'Gerando PDF…';
+  try{
+    const L = relLayout(groups), cols = relCols(REL.fotos);
+    const thumbs = new Map();
+    if (REL.fotos) await Promise.all(groups.flatMap(g => g.list).map(async a => thumbs.set(a.id, await loadThumb(a))));
+    const doc = new window.jspdf.jsPDF({ unit:'mm', format:'a4', orientation:'portrait' });
+    const {W, H, M} = RL, CW = W - 2*M;
+    const INK = [20,20,20], MID = [95,95,95], SOFT = [150,150,150], LINE = [205,205,205], HAIR = [227,227,227], FILL = [243,243,243];
+    const tot = L.total, titulo = relTxt(REL.titulo || 'Banco de Atletas').toUpperCase(), sub = relTxt(relSub());
+    const fit = (t, w) => { t = relTxt(t); if (doc.getTextWidth(t) <= w) return t; while (t.length > 1 && doc.getTextWidth(t + '…') > w) t = t.slice(0, -1); return t + '…'; };
+    L.pages.forEach((pg, pi) => {
+      if (pi) doc.addPage();
+      if (pi === 0){
+        doc.setFillColor(...INK); doc.rect(M, 12, 1.6, 19, 'F');
+        doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...MID); doc.text('RELATÓRIO DE ATLETAS · OBSERVAÇÃO TÉCNICA', M+5, 15.2);
+        doc.setFont('helvetica','bold'); doc.setFontSize(20); doc.setTextColor(...INK); doc.text(fit(titulo, 130), M+5, 23.2);
+        doc.setFont('helvetica','normal'); doc.setFontSize(9.4); doc.setTextColor(...MID); doc.text(fit(sub, 150), M+5, 29);
+        doc.setFontSize(8); doc.text('Gerado em ' + new Date().toLocaleDateString('pt-BR'), W-M, 15.2, {align:'right'});
+        doc.setFont('helvetica','bold'); doc.setFontSize(25); doc.setTextColor(...INK); doc.text(String(tot), W-M, 25.5, {align:'right'});
+        doc.setFont('helvetica','normal'); doc.setFontSize(7.4); doc.setTextColor(...MID); doc.text('ATLETAS', W-M, 29.5, {align:'right'});
+        doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.line(M, 34, W-M, 34); doc.line(M, 43, W-M, 43);
+        let x = M; doc.setFontSize(8.2);
+        groups.forEach(g => { doc.setFont('helvetica','normal'); doc.setTextColor(...MID); const l = relTxt(g.l) + ' '; doc.text(l, x, 39.6); x += doc.getTextWidth(l);
+          doc.setFont('helvetica','bold'); doc.setTextColor(...INK); const n = String(g.list.length); doc.text(n, x, 39.6); x += doc.getTextWidth(n) + 5; });
+      } else {
+        doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...MID); doc.text(fit(titulo + ' · ' + sub, CW), M, 12.6);
+        doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.line(M, 14.5, W-M, 14.5);
+      }
+      pg.items.forEach(it => {
+        if (it.t === 'g'){
+          doc.setFillColor(...INK); doc.rect(M, it.y, CW, RL.gh-1.5, 'F');
+          doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(9.4);
+          doc.text(relTxt(it.g.l).toUpperCase() + (it.cont ? ' (CONT.)' : ''), M+3, it.y + 4.8);
+          doc.setFont('helvetica','normal'); doc.text(it.g.list.length + ' atleta' + (it.g.list.length>1?'s':''), W-M-3, it.y + 4.8, {align:'right'});
+        } else if (it.t === 'th'){
+          doc.setFont('helvetica','normal'); doc.setFontSize(6.8); doc.setTextColor(...SOFT);
+          cols.forEach(c => { if (c.l) doc.text(c.l.toUpperCase(), c.x+1, it.y + 3); });
+          doc.setDrawColor(...LINE); doc.setLineWidth(0.25); doc.line(M, it.y+RL.th-0.8, W-M, it.y+RL.th-0.8);
+        } else {
+          const a = it.a, cy = it.y + it.h/2;
+          cols.forEach(c => {
+            if (c.k === 'n'){ doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...SOFT); doc.text(String(it.n), c.x+1, cy+1.1); return; }
+            if (c.k === 'foto'){
+              const s = it.h - 2.4, img = thumbs.get(a.id);
+              if (img){ doc.addImage(img, 'JPEG', c.x, it.y+1.2, s, s); doc.setDrawColor(...LINE); doc.setLineWidth(0.25); doc.rect(c.x, it.y+1.2, s, s); }
+              else { doc.setFillColor(...FILL); doc.setDrawColor(...LINE); doc.setLineWidth(0.25); doc.rect(c.x, it.y+1.2, s, s, 'FD');
+                doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(...SOFT); doc.text(initials(a.nome), c.x+s/2, it.y+1.2+s/2+1.1, {align:'center'}); }
+              return;
+            }
+            if (c.k === 'st'){
+              const st = a.status || 'Cadastrado', dark = st === 'Prioridade', faded = st === 'Descartado';
+              doc.setFont('helvetica','bold'); doc.setFontSize(6.5); const t = fit(st.toUpperCase(), c.w - 5);
+              const w = Math.min(c.w - 1, doc.getTextWidth(t) + 4);
+              doc.setDrawColor(...(faded ? SOFT : INK)); doc.setLineWidth(0.3); doc.setFillColor(...(dark ? INK : [255,255,255]));
+              doc.roundedRect(c.x+1, cy-2.4, w, 4.8, 2.4, 2.4, dark ? 'FD' : 'D');
+              doc.setTextColor(...(dark ? [255,255,255] : faded ? SOFT : INK)); doc.text(t, c.x+1+w/2, cy+0.9, {align:'center'});
+              return;
+            }
+            const bold = c.k === 'nome', main = relCell(a, c.k);
+            const subt = c.k === 'pos' ? relPosSub(a) : c.k === 'nome' ? (a.agente ? 'Agente: ' + a.agente : '') : '';
+            doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(bold ? 9.3 : (c.k === 'pos' || c.k === 'pe') ? 7.9 : 8.5); doc.setTextColor(...INK);
+            doc.text(fit(main, c.w - 1.5), c.x+1, subt ? cy - 0.6 : cy + 1.1);
+            if (subt){ doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(120,120,120); doc.text(fit(subt, c.w - 1.5), c.x+1, cy + 2.9); }
+          });
+          doc.setDrawColor(...HAIR); doc.setLineWidth(0.2); doc.line(M, it.y+it.h-0.1, W-M, it.y+it.h-0.1);
+        }
+      });
+      doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(...SOFT);
+      doc.text('Observação técnica · Anderson Batatais', M, H-8); doc.text('Página ' + (pi+1) + ' de ' + L.pages.length, W-M, H-8, {align:'right'});
+    });
+    const stamp = new Date().toISOString().slice(0,10);
+    const name = `${relTxt(REL.titulo || 'Banco de Atletas').replace(/[^\wÀ-ú]+/g,'_').replace(/^_|_$/g,'') || 'Relatorio'}_por_funcao_${stamp}.pdf`;
+    await downloads.save({ filename:name, data:new Uint8Array(doc.output('arraybuffer')) });
+    toast('PDF gerado');
+  }catch(err){
+    if (err && err.code === 'declined') return;
+    toast(err && err.code === 'rate_limited' ? 'Já há uma exportação aguardando confirmação.' : 'Não foi possível gerar o PDF.');
+  }finally{ btn.textContent = label; btn.disabled = false; }
+}
+
+/* ----- controles do diálogo ----- */
+function relOpen(){
+  REL = relDefaults();
+  const comps = [...new Set(athletes.map(compOf))].sort((a,b)=>a.localeCompare(b,'pt'));
+  $('#relComp').innerHTML = '<option value="">Todas as competições</option>' + comps.map(c => `<option>${esc(c)}</option>`).join('');
+  $('#relComp').value = REL.comp;
+  $('#relTit').value = REL.titulo; $('#relSort').value = REL.sort; $('#relFotos').checked = REL.fotos;
+  $('#relQWrap').hidden = !state.q; $('#relQ').checked = REL.useQ; $('#relQTxt').textContent = state.q ? `Aplicar a busca "${state.q}"` : '';
+  relChips();
+  $$('#relDlg .rel-zoom button').forEach(b => b.setAttribute('aria-pressed', b.dataset.z === REL.zoom));
+  $('#relDlg').hidden = false;
+  requestAnimationFrame(relRenderPreview);
+  setTimeout(() => $('#relClose').focus(), 30);
+}
+function relChips(){
+  const cnt = (fn) => athletes.filter(fn).length;
+  $('#relStatus').innerHTML = REL_STATUS.map(s => `<button type="button" class="rel-chip" data-s="${esc(s)}" aria-pressed="${REL.status.has(s)}">${esc(s)} <span class="k">${cnt(a => (a.status||'Cadastrado') === s)}</span></button>`).join('');
+  $('#relGrp').innerHTML = REL_GROUPS.map(g => `<button type="button" class="rel-chip" data-g="${g.k}" aria-pressed="${REL.grps.has(g.k)}" style="--c:${colorOf(g.k)}"><span class="dot"></span>${esc(g.l)} <span class="k">${cnt(a => group(a.posicao) === g.k)}</span></button>`).join('');
+}
+const relClose = () => { $('#relDlg').hidden = true; $('#btnRel').focus(); };
+$('#btnRel').onclick = relOpen;
+$('#relClose').onclick = relClose; $('#relCancel').onclick = relClose;
+$('#relDlg').addEventListener('click', e => { if (e.target === $('#relDlg')) relClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#relDlg').hidden) relClose(); });
+$('#relStatus').addEventListener('click', e => { const b = e.target.closest('.rel-chip'); if (!b) return; const s = b.dataset.s; REL.status.has(s) ? REL.status.delete(s) : REL.status.add(s); b.setAttribute('aria-pressed', REL.status.has(s)); relRenderPreview(); });
+$('#relGrp').addEventListener('click', e => { const b = e.target.closest('.rel-chip'); if (!b) return; const k = b.dataset.g; REL.grps.has(k) ? REL.grps.delete(k) : REL.grps.add(k); b.setAttribute('aria-pressed', REL.grps.has(k)); relRenderPreview(); });
+$('#relComp').addEventListener('change', e => { REL.comp = e.target.value; relRenderPreview(); });
+$('#relSort').addEventListener('change', e => { REL.sort = e.target.value; relRenderPreview(); });
+$('#relFotos').addEventListener('change', e => { REL.fotos = e.target.checked; relRenderPreview(); });
+$('#relQ').addEventListener('change', e => { REL.useQ = e.target.checked; relRenderPreview(); });
+$('#relTit').addEventListener('input', e => { REL.titulo = e.target.value; clearTimeout(relOpen._t); relOpen._t = setTimeout(relRenderPreview, 250); });
+$$('#relDlg .rel-zoom button').forEach(b => b.onclick = () => { REL.zoom = b.dataset.z; $$('#relDlg .rel-zoom button').forEach(x => x.setAttribute('aria-pressed', x === b)); relRenderPreview(); });
+window.addEventListener('resize', () => { if (REL && !$('#relDlg').hidden && REL.zoom === 'fit'){ clearTimeout(relOpen._r); relOpen._r = setTimeout(relRenderPreview, 150); } });
+$('#relGo').onclick = relExport;
+
 $('#slTitle').addEventListener('change', e => { SL.titulo = e.target.value.trim() || 'Shortlist'; saveSL(); });
 $('#slRows').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
@@ -2414,6 +2740,8 @@ setPage(page);
   db.collection('atletas').onSnapshot(snap => {
     athletes = snap.docs.map(d => ({ id:d.id, ...d.data() })).filter(a => a.nome);
     renderAll();
+    $('#btnRel').disabled = !athletes.length;
+    if (REL && !$('#relDlg').hidden) relRenderPreview();
   }, err => {
     $('#msg').innerHTML = `<div class="notice">A conexão com a base foi interrompida. Recarregue a página para continuar.</div>`;
   });
