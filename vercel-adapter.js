@@ -241,20 +241,36 @@
         <div class="f s3"><label for="uSenha">Senha (opcional, mín. 8)</label><input id="uSenha" type="text" autocomplete="off"></div>
       </div>
       <div class="hint" style="margin:0">Sem senha, a pessoa entra só com a conta Google desse email. Ao editar um usuário, deixe a senha em branco para manter a atual.</div>
+      <label class="hint" style="margin:0;display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="uMail" checked style="width:auto;min-height:0"> Enviar email de boas-vindas ao salvar um usuário novo</label>
       <div class="hint" id="uMsg" style="margin:0"></div>
       <div class="row" style="justify-content:flex-end"><button type="button" class="btn primary" id="uSave">Salvar usuário</button></div>`);
+    // Resultado do email de boas-vindas: enviado pelo servidor, ou (sem envio configurado) abre o app de email do administrador.
+    function mailMsg(r) {
+      if (!r || !r.email) return '';
+      if (r.email === 'enviado') return ' Email de boas-vindas enviado para ' + esc(r.para) + '.';
+      const href = 'mailto:' + encodeURIComponent(r.para) + '?subject=' + encodeURIComponent(r.assunto) + '&body=' + encodeURIComponent(r.texto);
+      try { const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {}
+      return (r.email === 'erro' ? ' O envio automático falhou (' + esc(r.emailErro) + ').' : '') + ' O email de boas-vindas foi aberto no seu app de email, pronto para enviar. Se não abriu, <a href="' + esc(href) + '">clique aqui</a>.';
+    }
     async function load() {
       try {
         const { users, adminPrincipal } = await api('GET', '/api/users');
         el.querySelector('#baUList').innerHTML = (adminPrincipal ? `<tr><td>${esc(adminPrincipal)}</td><td>Administrador principal</td><td>Administrador</td><td>Google e senha</td><td></td></tr>` : '') +
           users.map(u => `<tr><td>${esc(u.email)}</td><td>${esc(u.nome)}</td><td>${{ admin: 'Administrador', editor: 'Editor', leitor: 'Leitura', visualizador: 'Visualização' }[u.papel] || esc(u.papel)}</td><td>${u.senha ? 'Google e senha' : 'Google'}</td>
             <td style="white-space:nowrap"><button type="button" class="btn" data-ed="${esc(u.email)}" data-n="${esc(u.nome)}" data-p="${esc(u.papel)}" style="padding:4px 10px;min-height:0">Editar</button>
+            <button type="button" class="btn" data-bv="${esc(u.email)}" style="padding:4px 10px;min-height:0">Boas-vindas</button>
             <button type="button" class="btn danger" data-rm="${esc(u.email)}" style="padding:4px 10px;min-height:0">Remover</button></td></tr>`).join('');
       } catch (e) { el.querySelector('#baUList').innerHTML = `<tr><td colspan="5">${esc(e.message)}</td></tr>`; }
     }
     el.querySelector('#baUList').addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.ed) { el.querySelector('#uEmail').value = b.dataset.ed; el.querySelector('#uNome').value = b.dataset.n; el.querySelector('#uPapel').value = b.dataset.p; el.querySelector('#uSenha').value = ''; el.querySelector('#uNome').focus(); }
+      if (b.dataset.bv) {
+        const m = el.querySelector('#uMsg'); m.textContent = 'Enviando…'; b.disabled = true;
+        try { const r = await api('POST', '/api/users?acao=boasvindas', { email: b.dataset.bv }); m.innerHTML = mailMsg(r).trim(); }
+        catch (err) { m.textContent = err.message; }
+        b.disabled = false;
+      }
       if (b.dataset.rm) {
         if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Confirmar'; return; }
         try { await api('DELETE', '/api/users?email=' + encodeURIComponent(b.dataset.rm)); load(); } catch (err) { el.querySelector('#uMsg').textContent = err.message; }
@@ -263,8 +279,9 @@
     el.querySelector('#uSave').onclick = async () => {
       const m = el.querySelector('#uMsg'); m.textContent = '';
       try {
-        const r = await api('POST', '/api/users', { email: el.querySelector('#uEmail').value, nome: el.querySelector('#uNome').value, papel: el.querySelector('#uPapel').value, senha: el.querySelector('#uSenha').value || undefined });
-        m.textContent = r.criado ? 'Usuário criado. Envie o endereço do sistema para a pessoa (e a senha, se definiu uma).' : 'Usuário atualizado.';
+        const novo = !Array.from(el.querySelectorAll('#baUList [data-ed]')).some(x => x.dataset.ed.toLowerCase() === el.querySelector('#uEmail').value.trim().toLowerCase());
+        const r = await api('POST', '/api/users', { email: el.querySelector('#uEmail').value, nome: el.querySelector('#uNome').value, papel: el.querySelector('#uPapel').value, senha: el.querySelector('#uSenha').value || undefined, enviarEmail: novo && el.querySelector('#uMail').checked });
+        m.innerHTML = esc(r.criado ? 'Usuário criado.' : 'Usuário atualizado.') + mailMsg(r) + (r.criado && el.querySelector('#uSenha').value ? ' A senha não vai no email: informe-a à pessoa por outro meio.' : '');
         ['#uEmail', '#uNome', '#uSenha'].forEach(s => el.querySelector(s).value = ''); load();
       } catch (err) { m.textContent = err.message; }
     };
