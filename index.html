@@ -2724,7 +2724,6 @@ setPage(page);
   if (vis){
     document.body.classList.add('vis','ro');
     if (page === 'sl') setPage('db');
-    $('#sub').insertAdjacentHTML('afterend', '<div class="ro-tag">Acesso de visualização · somente atletas</div>');
   }
   try{
     const u = await c.use('user');
