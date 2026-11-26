@@ -3,7 +3,7 @@
 import { handle, requireUser, httpError, redis } from './_lib/core.js';
 
 export default handle(async (req, res) => {
-  await requireUser(req, 'leitor');
+  await requireUser(req, 'visualizador'); // fotos dos atletas também para o papel visualizador
   const id = String(req.query.id || '');
   if (!/^[a-f0-9]{32}$/.test(id)) throw httpError(404, 'Foto não encontrada.');
   const url = await redis().hget('blobs', id);
