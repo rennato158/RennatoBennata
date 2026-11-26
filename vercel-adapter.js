@@ -232,7 +232,7 @@
   async function openUsers() {
     const el = modal('baUsers', 'Usuários', `
       <div class="hint" style="margin:0"><b>Editor</b> cadastra e altera atletas e shortlists. <b>Leitura</b> só consulta e exporta. <b>Visualização</b> só vê os atletas: sem shortlists, sem treinadores e sem exportar. <b>Administrador</b> também gerencia usuários. Sem senha, a pessoa entra com a conta Google do email cadastrado; com senha, entra por email e senha (ou pelas duas formas).</div>
-      <div class="car-tw" style="overflow:auto;max-height:240px"><table><thead><tr><th>Email</th><th>Nome</th><th>Papel</th><th>Acesso</th><th></th></tr></thead><tbody id="baUList"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div>
+      <div id="baUList" style="overflow:auto;max-height:300px;display:flex;flex-direction:column;gap:6px"><div class="hint" style="margin:0">Carregando…</div></div>
       <div class="section-t">Adicionar ou alterar usuário</div>
       <div class="fs">
         <div class="f s3"><label for="uEmail">Email</label><input id="uEmail" type="email" autocomplete="off"></div>
@@ -255,12 +255,18 @@
     async function load() {
       try {
         const { users, adminPrincipal } = await api('GET', '/api/users');
-        el.querySelector('#baUList').innerHTML = (adminPrincipal ? `<tr><td>${esc(adminPrincipal)}</td><td>Administrador principal</td><td>Administrador</td><td>Google e senha</td><td></td></tr>` : '') +
-          users.map(u => `<tr><td>${esc(u.email)}</td><td>${esc(u.nome)}</td><td>${{ admin: 'Administrador', editor: 'Editor', leitor: 'Leitura', visualizador: 'Visualização' }[u.papel] || esc(u.papel)}</td><td>${u.senha ? 'Google e senha' : 'Google'}</td>
-            <td style="white-space:nowrap"><button type="button" class="btn" data-ed="${esc(u.email)}" data-n="${esc(u.nome)}" data-p="${esc(u.papel)}" style="padding:4px 10px;min-height:0">Editar</button>
-            <button type="button" class="btn" data-bv="${esc(u.email)}" style="padding:4px 10px;min-height:0">Boas-vindas</button>
-            <button type="button" class="btn danger" data-rm="${esc(u.email)}" style="padding:4px 10px;min-height:0">Remover</button></td></tr>`).join('');
-      } catch (e) { el.querySelector('#baUList').innerHTML = `<tr><td colspan="5">${esc(e.message)}</td></tr>`; }
+        // Um cartão por usuário: os botões quebram para a linha de baixo em telas estreitas e nunca ficam escondidos.
+        const card = (info, botoes) => `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(127,127,127,.25);border-radius:8px">
+            <div style="flex:1 1 200px;min-width:0"><div style="font-weight:600;overflow-wrap:anywhere">${info[0]}</div><div class="hint" style="margin:0">${info[1]}</div></div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">${botoes}</div></div>`;
+        const B = 'style="padding:4px 10px;min-height:0"';
+        el.querySelector('#baUList').innerHTML = (adminPrincipal ? card([esc(adminPrincipal), 'Administrador principal · Google e senha · não pode ser removido'], '') : '') +
+          users.map(u => card([esc(u.email), [esc(u.nome), { admin: 'Administrador', editor: 'Editor', leitor: 'Leitura', visualizador: 'Visualização' }[u.papel] || esc(u.papel), u.senha ? 'Google e senha' : 'Google'].filter(Boolean).join(' · ')],
+            `<button type="button" class="btn" data-ed="${esc(u.email)}" data-n="${esc(u.nome)}" data-p="${esc(u.papel)}" ${B}>Editar</button>
+            <button type="button" class="btn" data-bv="${esc(u.email)}" ${B}>Boas-vindas</button>
+            <button type="button" class="btn danger" data-rm="${esc(u.email)}" ${B}>Remover</button>`)).join('') ||
+          '<div class="hint" style="margin:0">Nenhum usuário cadastrado além do administrador principal.</div>';
+      } catch (e) { el.querySelector('#baUList').innerHTML = `<div class="hint" style="margin:0">${esc(e.message)}</div>`; }
     }
     el.querySelector('#baUList').addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -272,8 +278,16 @@
         b.disabled = false;
       }
       if (b.dataset.rm) {
-        if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Confirmar'; return; }
-        try { await api('DELETE', '/api/users?email=' + encodeURIComponent(b.dataset.rm)); load(); } catch (err) { el.querySelector('#uMsg').textContent = err.message; }
+        const m = el.querySelector('#uMsg');
+        if (b.dataset.sure !== '1') {
+          el.querySelectorAll('#baUList [data-rm]').forEach(x => { x.dataset.sure = ''; x.textContent = 'Remover'; });
+          b.dataset.sure = '1'; b.textContent = 'Confirmar remoção';
+          m.textContent = 'Clique em "Confirmar remoção" para tirar o acesso de ' + b.dataset.rm + '.';
+          return;
+        }
+        b.disabled = true;
+        try { await api('DELETE', '/api/users?email=' + encodeURIComponent(b.dataset.rm)); m.textContent = 'Usuário ' + b.dataset.rm + ' removido. Ele não consegue mais entrar no sistema.'; load(); }
+        catch (err) { m.textContent = err.message; b.disabled = false; }
       }
     });
     el.querySelector('#uSave').onclick = async () => {
