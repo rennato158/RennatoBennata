@@ -1,5 +1,6 @@
 // Documentos das coleções (atletas, shortlists, shortlistsSalvas).
-// GET    /api/data?col=atletas              → { docs: [{ id, data }] }   (qualquer usuário logado)
+// GET    /api/data?col=atletas              → { docs: [{ id, data }] }   (qualquer usuário logado;
+//                                              o papel visualizador só lê a coleção de atletas)
 // PUT    /api/data?col=atletas&id=x  {...}  → substitui o documento        (editor/admin)
 // PATCH  /api/data?col=atletas&id=x  {...}  → mescla campos                (editor/admin)
 // DELETE /api/data?col=atletas&id=x         → apaga                        (editor/admin)
@@ -13,7 +14,7 @@ export default handle(async (req, res) => {
   const key = 'col:' + col;
 
   if (req.method === 'GET') {
-    await requireUser(req, 'leitor');
+    await requireUser(req, col === 'atletas' ? 'visualizador' : 'leitor');
     const all = (await redis().hgetall(key)) || {};
     const docs = Object.entries(all).map(([id, v]) => ({ id, data: parse(v) }));
     return send(res, 200, { docs });
