@@ -65,7 +65,8 @@ export function redis() {
 export function blobToken() { const t = findEnv('BLOB_READ_WRITE_TOKEN'); return t ? t.value : undefined; }
 
 export const COLLECTIONS = ['atletas', 'shortlists', 'shortlistsSalvas', 'treinadores', 'historicoTreinadores', 'avaliacoesTreinadores'];
-export const ROLES = ['admin', 'editor', 'leitor'];
+export const ROLES = ['admin', 'editor', 'leitor', 'visualizador'];
+// visualizador: só consulta atletas (sem shortlists, sem treinadores, sem histórico do ogol)
 const COOKIE = 'ba_sess';
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 dias
 
@@ -205,7 +206,7 @@ export async function currentUser(req) {
 export async function requireUser(req, minRole = 'leitor') {
   const u = await currentUser(req);
   if (!u) throw httpError(401, 'Faça login para continuar.');
-  const rank = { leitor: 0, editor: 1, admin: 2 };
+  const rank = { visualizador: 0, leitor: 1, editor: 2, admin: 3 };
   if (rank[u.papel] < rank[minRole]) throw httpError(403, 'Seu usuário não tem permissão para esta ação.');
   return u;
 }
